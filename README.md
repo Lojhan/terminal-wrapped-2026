@@ -5,7 +5,7 @@ Your terminal year in review, told as a full-screen story: Git subcommands, sign
 ### Run it once
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.4.0/run.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.5.0/run.sh | bash
 ```
 
 This **executes** the downloaded launcher. Requires Bash, curl, tar, Node.js 20+ and `sha256sum` or `shasum`. No npm, npx, global install, account, or sudo. The launcher downloads a versioned GitHub release to a temporary directory, checks its SHA-256, runs the bundled CLI locally, and cleans up on exit. Only the download needs network access. A checksum supplied by the launcher is an integrity check, not independent verification of the launcher.
@@ -15,7 +15,7 @@ This **executes** the downloaded launcher. Requires Bash, curl, tar, Node.js 20+
 Prefer to inspect it first, choose a single history, or save JSON?
 
 ```bash
-curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.4.0/run.sh
+curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.5.0/run.sh
 less run.sh
 bash run.sh --file ~/.zsh_history --year 2026 --json > wrapped.json
 ```
@@ -23,6 +23,19 @@ bash run.sh --file ~/.zsh_history --year 2026 --json > wrapped.json
 <img src="docs/recap-example.png" width="360" alt="Example poster: Sieve Operator, 3,902 command mentions, four colored stat tiles, and grep piped into cut as the lead pair.">
 
 *Screenshot mode, using a synthetic history.*
+
+### Token meter
+
+When local usage counters are available, a **Token Meter** card appears before the recap, and the poster includes your recorded total. These are **tokens processed**, including cache reads when reported. They are not dollars, credits, generated text alone, or a provider-wide billing statement. The JSON `usage.sources` breakdown distinguishes partial and unavailable sources; a missing source is not evidence of zero usage.
+
+| Client | What gets counted |
+|---|---|
+| Claude Code | Dated assistant response IDs in project and subagent transcripts, taking the largest observed usage snapshot per ID. Adds uncached input, cache reads, cache writes and output; ignores synthetic and API-error records. |
+| OpenCode | Explicit assistant-message `tokens.total` in the local `opencode.db`, queried read-only with optional `sqlite3`. Does not add session rollups, tool parts, or reasoning again. `grokModelTokens` is a subset, not another client. |
+| Codex | Increases in cumulative `total_tokens` in active and archived rollouts. Identical session copies are counted once. Ambiguous forks, resets and contradictory copies are omitted. `.jsonl.zst` needs optional `zstd`. |
+| Standalone Grok | Optionally pass `--grok-log PATH` (repeatable) for **headless `streaming-json`** files. Counts per-response `usage` events once per message ID, not end/result totals. Undated events are attributed to the year you select: only supply exports from that year. The Grok app, website, and interactive session ledger are not automatically scanned. |
+
+`--no-tokens` skips the meter. `--file` limits analysis to the specified shell history and also skips it. Respects `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, and `XDG_DATA_HOME`. Different clients need not report tokens identically, and there is no universal cross-client response ID. Don't supply copies of activity that another client already counted. No account sign-in, API request, or cost estimate is involved.
 
 ### Your shell profile
 

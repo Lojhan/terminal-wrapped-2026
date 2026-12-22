@@ -12,7 +12,7 @@ function count(value = 0, space) {
   return `≈${Number(value).toExponential(1).replace('e+', 'e')}`;
 }
 
-export function renderPanel({x,y,width,height,tick=64,totals:t={},notes={},year,clean=false,profile}) {
+export function renderPanel({x,y,width,height,tick=64,totals:t={},notes={},year,clean=false,profile,usage}) {
   if (width < 38 || height < 10) return '';
   const left = Math.floor((width-1)/2), right = width-1-left;
   const cmd = top(t.commands), git = top(t.git), pair = top(t.pairs);
@@ -39,7 +39,7 @@ export function renderPanel({x,y,width,height,tick=64,totals:t={},notes={},year,
   const name = label(profile?.topCommand ?? cmd?.[0]);
   const lines = [
     ['ON REPEAT',`${name}  × ${count(t.commands?.[name],width-16-name.length)}`],
-    ['GIT CUT',git ? `git ${label(git[0])}` : '—'],
+    usage?.total>0?['TOKENS',count(usage.total,width-13)]:['GIT CUT',git ? `git ${label(git[0])}` : '—'],
     ['LEAD PAIR',label(profile?.topCombo ?? pair?.[0])],
   ];
   lines.forEach(([key,value],i)=>{

@@ -5,7 +5,7 @@ const esc = '\x1b[';
 const num = n => Number(n || 0).toLocaleString('en-US');
 const top = map => Object.entries(map || {}).sort(([a,x],[b,y]) => y-x || a.localeCompare(b))[0];
 
-function cards(t, notes, year, profile) {
+function cards(t, notes, year, profile, usage) {
   const verb = top(t.git), pair = top(t.pairs);
   return [
     [`TERMINAL WRAPPED / ${year}`, `${num(t.mentions)} command mentions`, `${profile.name}. ${profile.tagline}`],
@@ -13,6 +13,8 @@ function cards(t, notes, year, profile) {
     ['THE HANDOFF', `${num(t.pipes)} pipes`, pair ? `Top duet: ${pair[0]} (${num(pair[1])}).` : 'No pipes. Everybody played solo.'],
     ['BRANCH OFFICE', verb ? `git ${verb[0]}` : 'Off the grid', verb ? `${({diff:'You read between the lines.',log:'You kept the receipts.',status:'Just checking in.',commit:'You put it on the record.',push:'You took it on tour.'})[verb[0]] || 'Top of your Git rotation.'} ${num(verb[1])} mentions.` : 'Not a single Git cameo.'],
     ['CHAIN REACTION', profile.topCombo || `${num(t.combined)} multi-command entries`, profile.comboLine],
+    ...(usage?.total>0 ? [['TOKEN METER · LOCAL RECORDS',`${num(usage.total)} recorded tokens`,
+      Object.entries(usage.sources).filter(([,v])=>v.total>0).map(([name,v])=>`${name}: ${new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(v.total)}`).join(' · ')]] : []),
     ['THE RECAP', `${num(t.mentions)} command mentions`, 'That was your year on the keys.'],
   ];
 }
@@ -34,12 +36,12 @@ function frame(deck, index, output, tick, recap, glyphs, poster) {
   const artH = panel ? tall-3-panelH : Math.max(2,tall-(final?11:9));
   const line = (row,text,color=255) => row>h ? '' : `${esc}${row};${x}H${esc}38;5;${color}m${text.slice(0,w)}`;
   const colors = [[45,81,141,207],[226,214,208,203],[51,49,83,118],
-    [219,213,177,135],[220,215,209,204],[81,111,141,183]][index];
+    [219,213,177,135],[220,215,209,204],[81,111,141,183],[214,209,203,197]][final?5:index===5?6:index];
   const [title, stat, caption] = deck[index];
   if (h<12 || cols<40) return line(1,`${index+1}/${deck.length} ${title}`,colors[0]) +
     (final?recap.slice(0,Math.max(0,h-2)).map((s,i)=>line(i+2,reveal(s,i))).join(''):line(2,reveal(stat)))+
     (poster.clean?'':line(h,'← back  → next  Q quit',250))+`${esc}0m`;
-  let out = line(y, final && panel ? `✦  ${poster.profile.name.toUpperCase()}${poster.clean?'':'   /   6/6'}` : poster.clean?`TERMINAL WRAPPED   /   ${poster.year}`:`SIDE ${'ABCDEF'[index]}   /   TERMINAL WRAPPED     ${index+1}/${deck.length}`, colors[0]);
+  let out = line(y, final && panel ? `✦  ${poster.profile.name.toUpperCase()}${poster.clean?'':`   /   ${deck.length}/${deck.length}`}` : poster.clean?`TERMINAL WRAPPED   /   ${poster.year}`:`SIDE ${'ABCDEFG'[index]}   /   TERMINAL WRAPPED     ${index+1}/${deck.length}`, colors[0]);
   out += line(y+1, poster.clean?'━'.repeat(w):deck.map((_,i)=> i<=index?'━━━':'┄┄┄').join(' '),colors[2]);
   const art=glyphs[index], rawW=art[0]?.length||0;
   const scale=artH>=11 && rawW*2<=w-6 ? 2 : 1;
@@ -57,8 +59,9 @@ function frame(deck, index, output, tick, recap, glyphs, poster) {
         Math.min(Math.abs(v-.5-.31*a),Math.abs(v-.5+.31*a))<.10,
         Math.min(Math.abs(v-.68),Math.abs(v-.68+Math.max(0,Math.min(.50,(u-.25+shift)*1.8))))<.085,
         Math.abs(Math.hypot(((u+shift)*6%1)-.5,(v-.5)*1.35)-.35)<.12,
-        Math.cos(Math.hypot((u-.52)*2.8,(v-.5)*.95)*37+shift*8)>.12
-      ][index];
+        Math.cos(Math.hypot((u-.52)*2.8,(v-.5)*.95)*37+shift*8)>.12,
+        v>.52+.28*Math.sin(u*18+shift*8)+.11*b
+      ][final?5:index===5?6:index];
       const digitArea=artW && artW<=w-2 && up>=0 && col>=left-2 && col<=left+artW+1 && row>=up-1 && row<=up+artRows;
       const digit=digitArea && col-left < tick*3 && art[Math.floor((row-up)/scale)]?.[Math.floor((col-left)/scale)]==='█';
       const color=digit?231:ink?colors[Math.min(3,Math.floor(u*4))]:237;
@@ -85,9 +88,9 @@ function frame(deck, index, output, tick, recap, glyphs, poster) {
   return out+line(row,s.slice(0,Math.max(0,(tick-2)*6-consumed)))+line(y+tall-1,'←/P back   →/N/space next   Q quit',250)+`${esc}0m`;
 }
 
-export async function playStory({totals,notes={},year,input,output,reducedMotion=false,profile=profileFor(totals)}) {
-  const deck = cards(totals,notes,year,profile);
-  const metrics=[totals.mentions,totals.commands?.[profile.topCommand],totals.pipes,top(totals.git)?.[1],totals.combos?.[profile.topCombo]??totals.combined,totals.mentions];
+export async function playStory({totals,notes={},usage,year,input,output,reducedMotion=false,profile=profileFor(totals)}) {
+  const deck = cards(totals,notes,year,profile,usage);
+  const metrics=[totals.mentions,totals.commands?.[profile.topCommand],totals.pipes,top(totals.git)?.[1],totals.combos?.[profile.topCombo]??totals.combined,...(usage?.total>0?[usage.total]:[]),totals.mentions];
   const glyphs=metrics.map(v=>numberArt(v||0,80));
   const recap=[`${num(totals.mentions)} mentions / ${num(totals.entries)} entries`,
     `On repeat: ${profile.topCommand||'—'} (${num(metrics[1])})`,`Git: ${num(totals.commands?.git)} mentions / ${top(totals.git)?.[0]||'—'}`,
@@ -97,7 +100,7 @@ export async function playStory({totals,notes={},year,input,output,reducedMotion
   let index=0, pending='', escapeTimer, motion, done=false, tick=0, keep=false, clean=false;
   let finish;
   const ended = new Promise(resolve => { finish=resolve; });
-  function draw(clear=false) { output.write((clear ? `${esc}2J` : '')+frame(deck,index,output,tick,recap,glyphs,{totals,notes,year,clean,profile})); }
+  function draw(clear=false) { output.write((clear ? `${esc}2J` : '')+frame(deck,index,output,tick,recap,glyphs,{totals,notes,year,clean,profile,usage})); }
   function enter() {
     clearInterval(motion);
     tick=reducedMotion || clean ? 64 : 0;
@@ -144,5 +147,5 @@ export async function playStory({totals,notes={},year,input,output,reducedMotion
     try { input.setRawMode(raw); }
     finally { output.write(`${esc}0m${esc}?25h${esc}?1049l`); }
   }
-  if(keep) output.write(`\nTerminal Wrapped ${year} — The Recap\n${recap.join('\n')}\n${profile.name} — ${profile.tagline}\n${profile.comboLine}\n`);
+  if(keep) output.write(`\nTerminal Wrapped ${year} — The Recap\n${recap.join('\n')}\n${usage?.total>0?`${num(usage.total)} recorded tokens\n`:''}${profile.name} — ${profile.tagline}\n${profile.comboLine}\n`);
 }

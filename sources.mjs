@@ -79,7 +79,7 @@ async function* history(path, notify) {
   if (pending !== null) yield [pending, date];
 }
 
-async function* claude(dir, notify) {
+async function* claude(dir, notify, onRecord) {
   const seen = new Set();
   for await (const path of projects(dir, notify)) {
     for await (const line of lines(path, notify)) {
@@ -87,6 +87,7 @@ async function* claude(dir, notify) {
       let record;
       try { record = JSON.parse(line); }
       catch { notify('invalid-json'); continue; }
+      onRecord?.(record);
       const content = record?.message?.content;
       if (!Array.isArray(content)) continue;
       for (const tool of content) {
@@ -101,10 +102,10 @@ async function* claude(dir, notify) {
   }
 }
 
-export async function* inputs({ home = homedir(), files, year, onSkip = () => {} } = {}) {
+export async function* inputs({ home = homedir(), files, year, onSkip = () => {},onClaudeRecord,claudeRoot=join(home,'.claude') } = {}) {
   const sources = (files ?? [join(home, '.zsh_history'), join(home, '.bash_history')])
     .map(path => history(path, onSkip));
-  if (files == null) sources.push(claude(join(home, '.claude', 'projects'), onSkip));
+  if (files == null) sources.push(claude(join(claudeRoot, 'projects'), onSkip,onClaudeRecord));
   for (const source of sources) {
     for await (const [command, timestamp] of source) {
       if (!command.trim()) continue;

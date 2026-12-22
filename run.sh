@@ -14,8 +14,8 @@ wrapped_main() {
   trap 'if [[ -n ${child:-} ]]; then kill -TERM "$child" 2>/dev/null || :; wait "$child" || :; fi; exit 130' INT
   trap 'if [[ -n ${child:-} ]]; then kill -TERM "$child" 2>/dev/null || :; wait "$child" || :; fi; exit 143' TERM
   child=''
-  url='https://github.com/Lojhan/terminal-wrapped-2026/releases/download/v0.4.0/terminal-wrapped-2026-0.4.0.tgz'
-  digest='a3943e0a80441de5589c8f755f9a39c3d97f05cc84d62a5a458b58547dd6d1d0'
+  url='https://github.com/Lojhan/terminal-wrapped-2026/releases/download/v0.5.0/terminal-wrapped-2026-0.5.0.tgz'
+  digest='b2083e2c0ecda10fe2d745f6a134b951a3204b4dbd243d39efb90d26a866463e'
   curl --proto '=https' --proto-redir '=https' -fsSL "$url" -o "$dir/bundle.tgz"
   if command -v sha256sum >/dev/null; then
     actual=$(sha256sum < "$dir/bundle.tgz")
