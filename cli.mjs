@@ -2,10 +2,11 @@
 import {parseArgs} from 'node:util';
 import {createHash} from 'node:crypto';
 import {inputs} from './sources.mjs';
+import {profileFor} from './profiles.mjs';
 import {summary, merge, analyze} from './stats.mjs';
 
 const usage = `Terminal Wrapped 2026
-  curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.3.0/run.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.4.0/run.sh | bash
 
   --year YYYY       Local calendar year (default: 2026; undated history included)
   --file PATH       Only use this shell history; repeat for multiple files
@@ -49,13 +50,15 @@ function chart(title,m,limit) {
 }
 const interactive = totals.entries && !options.json && !options.plain && !process.env.NO_COLOR &&
   process.env.TERM !== 'dumb' && process.stdin.isTTY && process.stdout.isTTY;
-if (options.json) console.log(JSON.stringify({year:+options.year,...totals,notes},null,2));
+const profile=profileFor(totals);
+if (options.json) console.log(JSON.stringify({year:+options.year,...totals,notes,profile},null,2));
 else if (interactive) {
   const {playStory} = await import('./story.mjs');
-  await playStory({totals,notes,year:options.year,input:process.stdin,output:process.stdout,
+  await playStory({totals,notes,profile,year:options.year,input:process.stdin,output:process.stdout,
     reducedMotion:!!options['no-motion']});
 } else {
   console.log(`\n━━ Terminal Wrapped ${options.year} ━━\n\n${num(totals.mentions)} command mentions  ·  ${num(totals.entries)} entries  ·  ${num(totals.commands.git || 0)} Git mentions`);
+  if(totals.mentions) console.log(`\n${profile.name} — ${profile.tagline}\n${profile.commandLine}\n${profile.comboLine}`);
   chart('01   Your Git rotation',totals.git,10);
   chart('02   Most-used commands',totals.commands,10);
   chart('03   Signature pipelines',totals.pairs,5);

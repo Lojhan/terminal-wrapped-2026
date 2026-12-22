@@ -36,9 +36,14 @@ function edge(n, side) {
   while (pipe(n)) n = n[side].cmd;
   return n?.type === 'CallExpr' && n.args.length ? label(n) : '(group)';
 }
+// Adjacent in written shell syntax, not necessarily executed in sequence.
+function chainEdge(n, side) {
+  while (n?.type === 'BinaryCmd') n = n[side].cmd;
+  return n?.type === 'CallExpr' && n.args.length ? label(n) : '(group)';
+}
 export function summary() {
   return {entries:0, skipped:0, mentions:0, combined:0, piped:0, pipes:0, and:0, or:0, nestedSkipped:0,
-    commands:counts(), git:counts(), pairs:counts(), destinations:counts()};
+    commands:counts(), git:counts(), pairs:counts(), combos:counts(), destinations:counts()};
 }
 export async function analyze(text) {
   const r = summary(); r.entries++;
@@ -49,6 +54,10 @@ export async function analyze(text) {
     const stack = [root];
     while (stack.length) {
       const n = stack.pop();
+      if(n.type==='BinaryCmd'){
+        const op=pipe(n)?'|':n.op===Op.AndStmt?'&&':n.op===Op.OrStmt?'||':null;
+        if(op) bump(r.combos,`${chainEdge(n.x.cmd,'y')} ${op} ${chainEdge(n.y.cmd,'x')}`);
+      }
       if (pipe(n)) {
         const a = edge(n.x.cmd,'y'), b = edge(n.y.cmd,'x');
         r.pipes++; bump(r.pairs, `${a} | ${b}`); bump(r.destinations,b);

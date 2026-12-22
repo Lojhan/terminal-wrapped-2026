@@ -5,20 +5,28 @@ Your terminal year in review, told as a full-screen story: Git subcommands, sign
 ### Run it once
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.3.0/run.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.4.0/run.sh | bash
 ```
 
 This **executes** the downloaded launcher. Requires Bash, curl, tar, Node.js 20+ and `sha256sum` or `shasum`. No npm, npx, global install, account, or sudo. The launcher downloads a versioned GitHub release to a temporary directory, checks its SHA-256, runs the bundled CLI locally, and cleans up on exit. Only the download needs network access. A checksum supplied by the launcher is an integrity check, not independent verification of the launcher.
 
-**Inside the story:** **→** or **Space** goes forward, **←** goes back, and **Q** exits. Each card types in its text once, then its artwork loops behind block-letter numbers until you move on. On the last card, Q leaves your recap in terminal scrollback. For cards without motion, append `-s -- --no-motion` after `bash`. For a plain-text report, use `bash -s -- --plain`. Redirecting output to a file, setting `NO_COLOR=1`, or using `--json` bypasses the story.
+**Inside the story:** **→** or **Space** goes forward, **←** goes back, and **Q** exits. Each card types in its text once, then its artwork loops behind block-letter numbers until you move on. On the last card, press **S** for a centered portrait layout: the artwork freezes, the counts finish appearing, and navigation disappears. Take your screenshot, then press **S** again to return, or **Q** to keep the recap in scrollback. For cards without motion, append `-s -- --no-motion` after `bash`. For a plain-text report, use `bash -s -- --plain`. Redirecting output to a file, setting `NO_COLOR=1`, or using `--json` bypasses the story.
 
 Prefer to inspect it first, choose a single history, or save JSON?
 
 ```bash
-curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.3.0/run.sh
+curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.4.0/run.sh
 less run.sh
 bash run.sh --file ~/.zsh_history --year 2026 --json > wrapped.json
 ```
+
+<img src="docs/recap-example.png" width="360" alt="Example poster: Sieve Operator, 3,902 command mentions, four colored stat tiles, and grep piped into cut as the lead pair.">
+
+*Screenshot mode, using a synthetic history.*
+
+### Your shell profile
+
+Your most-used **command** and **combo** pick their own punchlines. Your profile uses your whole mix: signature tools earn their group 3 points per mention, routine commands earn 1, and each recognized `|`, `&&` or `||` adds 2 points to the left tool’s group and 4 to the right tool’s group. The eight groups cover version control, text processing, builds, system operations, transfers, editors, navigation, and shell housekeeping. Unknown tools don’t vote. `--json` includes every score; these are playful titles, not assessments of skill.
 
 ### What counts
 

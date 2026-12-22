@@ -1,39 +1,46 @@
 import {numberArt} from './numerals.mjs';
+import {renderPanel} from './recap-panel.mjs';
+import {profileFor} from './profiles.mjs';
 const esc = '\x1b[';
 const num = n => Number(n || 0).toLocaleString('en-US');
 const top = map => Object.entries(map || {}).sort(([a,x],[b,y]) => y-x || a.localeCompare(b))[0];
 
-function cards(t, notes, year) {
-  const cmd = top(t.commands), verb = top(t.git), pair = top(t.pairs);
+function cards(t, notes, year, profile) {
+  const verb = top(t.git), pair = top(t.pairs);
   return [
-    [`TERMINAL WRAPPED / ${year}`, `${num(t.mentions)} command mentions`, t.entries ? `Your setlist: ${num(t.entries)} history entries.` : 'An empty stage. Try another year.'],
-    ['ON REPEAT', cmd ? cmd[0] : 'Silence', cmd ? `${num(cmd[1])} mentions. That keycap knows you.` : 'No commands made the charts.'],
+    [`TERMINAL WRAPPED / ${year}`, `${num(t.mentions)} command mentions`, `${profile.name}. ${profile.tagline}`],
+    ['ON REPEAT', profile.topCommand || 'Silence', profile.commandLine],
     ['THE HANDOFF', `${num(t.pipes)} pipes`, pair ? `Top duet: ${pair[0]} (${num(pair[1])}).` : 'No pipes. Everybody played solo.'],
     ['BRANCH OFFICE', verb ? `git ${verb[0]}` : 'Off the grid', verb ? `${({diff:'You read between the lines.',log:'You kept the receipts.',status:'Just checking in.',commit:'You put it on the record.',push:'You took it on tour.'})[verb[0]] || 'Top of your Git rotation.'} ${num(verb[1])} mentions.` : 'Not a single Git cameo.'],
-    ['CHAIN REACTION', `${num(t.combined)} multi-command entries`, t.combined ? `Conditional links: ${num(t.and)} && and ${num(t.or)} ||.` : 'No double acts on this bill.'],
+    ['CHAIN REACTION', profile.topCombo || `${num(t.combined)} multi-command entries`, profile.comboLine],
     ['THE RECAP', `${num(t.mentions)} command mentions`, 'That was your year on the keys.'],
   ];
 }
 
 // A tiny character canvas: each scene uses the same grid but a different
 // silhouette (waveform, equalizer, crossing signals, branches, chain, record).
-function frame(deck, index, output, tick, recap, glyphs) {
+function frame(deck, index, output, tick, recap, glyphs, poster) {
   const phase=16+16*Math.sin(tick*2*Math.PI/64);
   const reveal=(s,delay=0)=>s.slice(0,Math.max(0,(tick-delay)*6));
   const cols = output.columns || 80, h = output.rows || 24;
-  const w = Math.max(1,Math.min(84,cols-2));
-  const x = 1+Math.floor((cols-w)/2), tall = Math.min(24,h);
-  const y = 1+Math.floor((h-tall)/2), final=index===deck.length-1;
-  const artH = Math.max(2,tall-(final?11:9));
+  const final=index===deck.length-1;
+  const tall = Math.min(final?34:24,h);
+  // Terminal cells are roughly twice as tall as wide: frame a portrait crop.
+  const w = Math.max(1,Math.min(poster.clean?Math.max(38,Math.round(tall*1.6)):84,cols-2));
+  const x = 1+Math.floor((cols-w)/2);
+  const y = 1+Math.floor((h-tall)/2);
+  const panel=final && cols>=40 && tall>=14;
+  const panelH=Math.max(10,Math.min(15,Math.floor(tall*.51)));
+  const artH = panel ? tall-3-panelH : Math.max(2,tall-(final?11:9));
   const line = (row,text,color=255) => row>h ? '' : `${esc}${row};${x}H${esc}38;5;${color}m${text.slice(0,w)}`;
   const colors = [[45,81,141,207],[226,214,208,203],[51,49,83,118],
     [219,213,177,135],[220,215,209,204],[81,111,141,183]][index];
   const [title, stat, caption] = deck[index];
   if (h<12 || cols<40) return line(1,`${index+1}/${deck.length} ${title}`,colors[0]) +
     (final?recap.slice(0,Math.max(0,h-2)).map((s,i)=>line(i+2,reveal(s,i))).join(''):line(2,reveal(stat)))+
-    line(h,'← back  → next  Q quit',250)+`${esc}0m`;
-  let out = line(y, `SIDE ${'ABCDEF'[index]}   /   TERMINAL WRAPPED     ${index+1}/${deck.length}`, colors[0]);
-  out += line(y+1, deck.map((_,i)=> i<=index?'━━━':'┄┄┄').join(' '),colors[2]);
+    (poster.clean?'':line(h,'← back  → next  Q quit',250))+`${esc}0m`;
+  let out = line(y, final && panel ? `✦  ${poster.profile.name.toUpperCase()}${poster.clean?'':'   /   6/6'}` : poster.clean?`TERMINAL WRAPPED   /   ${poster.year}`:`SIDE ${'ABCDEF'[index]}   /   TERMINAL WRAPPED     ${index+1}/${deck.length}`, colors[0]);
+  out += line(y+1, poster.clean?'━'.repeat(w):deck.map((_,i)=> i<=index?'━━━':'┄┄┄').join(' '),colors[2]);
   const art=glyphs[index], rawW=art[0]?.length||0;
   const scale=artH>=11 && rawW*2<=w-6 ? 2 : 1;
   const artW=rawW*scale, artRows=art.length*scale;
@@ -61,9 +68,12 @@ function frame(deck, index, output, tick, recap, glyphs) {
   }
   const base=y+artH+2;
   if(final){
-    out+=line(base,reveal(title),colors[0]);
-    recap.forEach((s,i)=>{out+=line(base+1+i,reveal(s,1+i),i===0?231:252);});
-    return out+line(y+tall-1,'← back   Q finish & keep recap',colors[1])+`${esc}0m`;
+    if(panel) out+=renderPanel({...poster,x,y:base,width:w,height:panelH,tick});
+    else {
+      out+=line(base,reveal(title),colors[0]);
+      recap.forEach((s,i)=>{out+=line(base+1+i,reveal(s,1+i),i===0?231:252);});
+    }
+    return out+(poster.clean?'':line(y+tall-1,'← back   S screenshot   Q keep recap',colors[1]))+`${esc}0m`;
   }
   out += line(base,reveal(title),colors[0]) + `${esc}1m`+line(base+1,reveal(stat,1),231)+`${esc}22m`;
   const words = caption.split(' '); let s='', row=base+3;
@@ -75,24 +85,24 @@ function frame(deck, index, output, tick, recap, glyphs) {
   return out+line(row,s.slice(0,Math.max(0,(tick-2)*6-consumed)))+line(y+tall-1,'←/P back   →/N/space next   Q quit',250)+`${esc}0m`;
 }
 
-export async function playStory({totals,notes={},year,input,output,reducedMotion=false}) {
-  const deck = cards(totals,notes,year);
-  const metrics=[totals.mentions,top(totals.commands)?.[1],totals.pipes,top(totals.git)?.[1],totals.combined,totals.mentions];
+export async function playStory({totals,notes={},year,input,output,reducedMotion=false,profile=profileFor(totals)}) {
+  const deck = cards(totals,notes,year,profile);
+  const metrics=[totals.mentions,totals.commands?.[profile.topCommand],totals.pipes,top(totals.git)?.[1],totals.combos?.[profile.topCombo]??totals.combined,totals.mentions];
   const glyphs=metrics.map(v=>numberArt(v||0,80));
   const recap=[`${num(totals.mentions)} mentions / ${num(totals.entries)} entries`,
-    `On repeat: ${top(totals.commands)?.[0]||'—'} (${num(metrics[1])})`,`Git: ${num(totals.commands?.git)} mentions / ${top(totals.git)?.[0]||'—'}`,
+    `On repeat: ${profile.topCommand||'—'} (${num(metrics[1])})`,`Git: ${num(totals.commands?.git)} mentions / ${top(totals.git)?.[0]||'—'}`,
     `Top pipe: ${top(totals.pairs)?.[0]||'—'}`,`${num(totals.pipes)} pipes / ${num(totals.combined)} combos`,
     `${num(notes.undated)} undated / ${num(totals.skipped)} skipped`];
   const raw = !!input.isRaw, flowing = input.readableFlowing;
-  let index=0, pending='', escapeTimer, motion, done=false, tick=0, keep=false;
+  let index=0, pending='', escapeTimer, motion, done=false, tick=0, keep=false, clean=false;
   let finish;
   const ended = new Promise(resolve => { finish=resolve; });
-  function draw(clear=false) { output.write((clear ? `${esc}2J` : '')+frame(deck,index,output,tick,recap,glyphs)); }
+  function draw(clear=false) { output.write((clear ? `${esc}2J` : '')+frame(deck,index,output,tick,recap,glyphs,{totals,notes,year,clean,profile})); }
   function enter() {
     clearInterval(motion);
-    tick=reducedMotion ? 64 : 0;
+    tick=reducedMotion || clean ? 64 : 0;
     draw(true);
-    if (!reducedMotion) motion=setInterval(() => { if(!output.writableNeedDrain){tick++; draw();} },90);
+    if (!reducedMotion && !clean) motion=setInterval(() => { if(!output.writableNeedDrain){tick++; draw();} },90);
   }
   function quit() { done=true; finish(); }
   function resize() { draw(true); }
@@ -110,9 +120,10 @@ export async function playStory({totals,notes={},year,input,output,reducedMotion
       }
       pending=pending.slice(length);
       key=key.toLowerCase();
+      if(key==='s' && index===deck.length-1){clean=!clean; enter();}
       if (['q','\x1b','\x03'].includes(key)) {keep=key==='q' && index===deck.length-1; quit();}
       const next=Math.min(deck.length-1,Math.max(0,index+(['n',' '].includes(key)?1:key==='p'?-1:0)));
-      if (!done && next!==index) { index=next; enter(); }
+      if (!done && next!==index) { index=next; clean=false; enter(); }
     }
   }
   try {
@@ -133,5 +144,5 @@ export async function playStory({totals,notes={},year,input,output,reducedMotion
     try { input.setRawMode(raw); }
     finally { output.write(`${esc}0m${esc}?25h${esc}?1049l`); }
   }
-  if(keep) output.write(`\nTerminal Wrapped ${year} — The Recap\n${recap.join('\n')}\n`);
+  if(keep) output.write(`\nTerminal Wrapped ${year} — The Recap\n${recap.join('\n')}\n${profile.name} — ${profile.tagline}\n${profile.comboLine}\n`);
 }

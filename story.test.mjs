@@ -53,8 +53,8 @@ test('signal restores the original screen and raw mode',async () => {
 test('finishing the recap leaves the real totals in scrollback',async()=>{
   const {input,last,ended}=start();
   input.write('nnnnn');
-  assert.match(last(),/THE RECAP/);
-  assert.match(last(),/4 mentions \/ 3 entries/);
+  assert.match(last(),/TERMINAL WRAPPED \/ 2026/);
+  assert.match(last(),/4 {2}\/ {2}COMMAND MENTIONS/);
   input.write('q'); await ended;
   assert.match(last(),/The Recap\n4 mentions \/ 3 entries\nOn repeat: git/);
 });
@@ -73,5 +73,20 @@ test('text reveals once and artwork keeps changing after the entrance', {timeout
     await new Promise(resolve=>output.once('data',resolve));
     assert.notEqual(last(),before);
     assert.match(last(),/4 command mentions/);
+  } finally {input.write('q');await ended;}
+});
+
+test('S composes a still poster; navigating back restores the live story', async()=>{
+  const {input,output,last,ended}=start(false);
+  try {
+    Object.assign(output,{columns:80,rows:30});
+    input.write('nnnnns');
+    const poster=last();
+    assert.match(poster,/2026/);
+    assert.doesNotMatch(poster,/S screenshot|Q keep recap|6\/6/);
+    await new Promise(resolve=>setTimeout(resolve,210));
+    assert.equal(last(),poster);
+    input.write('s'); assert.match(last(),/S screenshot/);
+    input.write('sp'); assert.match(last(),/5\/6/);
   } finally {input.write('q');await ended;}
 });
