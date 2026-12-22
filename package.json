@@ -1,6 +1,6 @@
 {
   "name": "terminal-wrapped-2026",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "scripts": {
     "test": "node --test"
   },
@@ -22,7 +22,8 @@
     "cli.mjs",
     "stats.mjs",
     "sources.mjs",
-    "story.mjs"
+    "story.mjs",
+    "numerals.mjs"
   ],
   "bundleDependencies": [
     "sh-syntax"

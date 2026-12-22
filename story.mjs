@@ -1,3 +1,4 @@
+import {numberArt} from './numerals.mjs';
 const esc = '\x1b[';
 const num = n => Number(n || 0).toLocaleString('en-US');
 const top = map => Object.entries(map || {}).sort(([a,x],[b,y]) => y-x || a.localeCompare(b))[0];
@@ -10,25 +11,33 @@ function cards(t, notes, year) {
     ['THE HANDOFF', `${num(t.pipes)} pipes`, pair ? `Top duet: ${pair[0]} (${num(pair[1])}).` : 'No pipes. Everybody played solo.'],
     ['BRANCH OFFICE', verb ? `git ${verb[0]}` : 'Off the grid', verb ? `${({diff:'You read between the lines.',log:'You kept the receipts.',status:'Just checking in.',commit:'You put it on the record.',push:'You took it on tour.'})[verb[0]] || 'Top of your Git rotation.'} ${num(verb[1])} mentions.` : 'Not a single Git cameo.'],
     ['CHAIN REACTION', `${num(t.combined)} multi-command entries`, t.combined ? `Conditional links: ${num(t.and)} && and ${num(t.or)} ||.` : 'No double acts on this bill.'],
-    ['LINER NOTES', `${num(notes.undated)} undated entries`, t.skipped ? `${num(t.skipped)} entries sat this one out: not parsed.` : 'No skips on this record. Every entry parsed.'],
+    ['THE RECAP', `${num(t.mentions)} command mentions`, 'That was your year on the keys.'],
   ];
 }
 
 // A tiny character canvas: each scene uses the same grid but a different
 // silhouette (waveform, equalizer, crossing signals, branches, chain, record).
-function frame(deck, index, output, phase) {
+function frame(deck, index, output, tick, recap, glyphs) {
+  const phase=16+16*Math.sin(tick*2*Math.PI/64);
+  const reveal=(s,delay=0)=>s.slice(0,Math.max(0,(tick-delay)*6));
   const cols = output.columns || 80, h = output.rows || 24;
   const w = Math.max(1,Math.min(84,cols-2));
   const x = 1+Math.floor((cols-w)/2), tall = Math.min(24,h);
-  const y = 1+Math.floor((h-tall)/2), artH = Math.max(2,tall-10);
+  const y = 1+Math.floor((h-tall)/2), final=index===deck.length-1;
+  const artH = Math.max(2,tall-(final?11:9));
   const line = (row,text,color=255) => row>h ? '' : `${esc}${row};${x}H${esc}38;5;${color}m${text.slice(0,w)}`;
   const colors = [[45,81,141,207],[226,214,208,203],[51,49,83,118],
     [219,213,177,135],[220,215,209,204],[81,111,141,183]][index];
   const [title, stat, caption] = deck[index];
   if (h<12 || cols<40) return line(1,`${index+1}/${deck.length} ${title}`,colors[0]) +
-    line(2,stat)+line(3,'← back  → next  Q quit',250)+`${esc}0m`;
+    (final?recap.slice(0,Math.max(0,h-2)).map((s,i)=>line(i+2,reveal(s,i))).join(''):line(2,reveal(stat)))+
+    line(h,'← back  → next  Q quit',250)+`${esc}0m`;
   let out = line(y, `SIDE ${'ABCDEF'[index]}   /   TERMINAL WRAPPED     ${index+1}/${deck.length}`, colors[0]);
   out += line(y+1, deck.map((_,i)=> i<=index?'━━━':'┄┄┄').join(' '),colors[2]);
+  const art=glyphs[index], rawW=art[0]?.length||0;
+  const scale=artH>=11 && rawW*2<=w-6 ? 2 : 1;
+  const artW=rawW*scale, artRows=art.length*scale;
+  const left=Math.floor((w-artW)/2), up=Math.floor((artH-artRows)/2);
   for (let row=0;row<artH;row++) {
     out+=`${esc}${y+2+row};${x}H`;
     let previous=-1;
@@ -43,36 +52,50 @@ function frame(deck, index, output, phase) {
         Math.abs(Math.hypot(((u+shift)*6%1)-.5,(v-.5)*1.35)-.35)<.12,
         Math.cos(Math.hypot((u-.52)*2.8,(v-.5)*.95)*37+shift*8)>.12
       ][index];
-      const color=ink?colors[Math.min(3,Math.floor(u*4))]:237;
+      const digitArea=artW && artW<=w-2 && up>=0 && col>=left-2 && col<=left+artW+1 && row>=up-1 && row<=up+artRows;
+      const digit=digitArea && col-left < tick*3 && art[Math.floor((row-up)/scale)]?.[Math.floor((col-left)/scale)]==='█';
+      const color=digit?231:ink?colors[Math.min(3,Math.floor(u*4))]:237;
       if(color!==previous){out+=`${esc}38;5;${color}m`;previous=color;}
-      out+=ink?(phase>0 && (row+col+phase)%8===0?'▓':'█'):((col+row)%8===0?'·':' ');
+      out+=digitArea?(digit?'█':' '):ink?((row+col+tick)%8===0?'▓':'█'):((col+row)%8===0?'·':' ');
     }
   }
   const base=y+artH+2;
-  out += line(base,title,colors[0]) + `${esc}1m`+line(base+1,stat,231)+`${esc}22m`;
+  if(final){
+    out+=line(base,reveal(title),colors[0]);
+    recap.forEach((s,i)=>{out+=line(base+1+i,reveal(s,1+i),i===0?231:252);});
+    return out+line(y+tall-1,'← back   Q finish & keep recap',colors[1])+`${esc}0m`;
+  }
+  out += line(base,reveal(title),colors[0]) + `${esc}1m`+line(base+1,reveal(stat,1),231)+`${esc}22m`;
   const words = caption.split(' '); let s='', row=base+3;
+  let consumed=0;
   for (const word of words) {
-    if (s && s.length+word.length+1>w) { out+=line(row++,s); s=''; }
+    if (s && s.length+word.length+1>w) { out+=line(row++,s.slice(0,Math.max(0,(tick-2)*6-consumed))); consumed+=s.length+1; s=''; }
     s += (s?' ':'')+word;
   }
-  return out+line(row,s)+line(y+tall-1,'←/P back   →/N/space next   Q quit',250)+`${esc}0m`;
+  return out+line(row,s.slice(0,Math.max(0,(tick-2)*6-consumed)))+line(y+tall-1,'←/P back   →/N/space next   Q quit',250)+`${esc}0m`;
 }
 
 export async function playStory({totals,notes={},year,input,output,reducedMotion=false}) {
   const deck = cards(totals,notes,year);
+  const metrics=[totals.mentions,top(totals.commands)?.[1],totals.pipes,top(totals.git)?.[1],totals.combined,totals.mentions];
+  const glyphs=metrics.map(v=>numberArt(v||0,80));
+  const recap=[`${num(totals.mentions)} mentions / ${num(totals.entries)} entries`,
+    `On repeat: ${top(totals.commands)?.[0]||'—'} (${num(metrics[1])})`,`Git: ${num(totals.commands?.git)} mentions / ${top(totals.git)?.[0]||'—'}`,
+    `Top pipe: ${top(totals.pairs)?.[0]||'—'}`,`${num(totals.pipes)} pipes / ${num(totals.combined)} combos`,
+    `${num(notes.undated)} undated / ${num(totals.skipped)} skipped`];
   const raw = !!input.isRaw, flowing = input.readableFlowing;
-  let index=0, pending='', escapeTimer, motion, done=false;
+  let index=0, pending='', escapeTimer, motion, done=false, tick=0, keep=false;
   let finish;
   const ended = new Promise(resolve => { finish=resolve; });
-  function draw(phase=0, clear=false) { output.write((clear ? `${esc}2J` : '')+frame(deck,index,output,phase)); }
+  function draw(clear=false) { output.write((clear ? `${esc}2J` : '')+frame(deck,index,output,tick,recap,glyphs)); }
   function enter() {
     clearInterval(motion);
-    let phase=reducedMotion ? 0 : 8;
-    draw(phase,true);
-    if (phase) motion=setInterval(() => { draw(--phase); if (!phase) clearInterval(motion); },65);
+    tick=reducedMotion ? 64 : 0;
+    draw(true);
+    if (!reducedMotion) motion=setInterval(() => { if(!output.writableNeedDrain){tick++; draw();} },90);
   }
   function quit() { done=true; finish(); }
-  function resize() { clearInterval(motion); draw(0,true); }
+  function resize() { draw(true); }
   function data(chunk) {
     clearTimeout(escapeTimer);
     pending+=chunk.toString();
@@ -87,7 +110,7 @@ export async function playStory({totals,notes={},year,input,output,reducedMotion
       }
       pending=pending.slice(length);
       key=key.toLowerCase();
-      if (['q','\x1b','\x03'].includes(key)) quit();
+      if (['q','\x1b','\x03'].includes(key)) {keep=key==='q' && index===deck.length-1; quit();}
       const next=Math.min(deck.length-1,Math.max(0,index+(['n',' '].includes(key)?1:key==='p'?-1:0)));
       if (!done && next!==index) { index=next; enter(); }
     }
@@ -110,4 +133,5 @@ export async function playStory({totals,notes={},year,input,output,reducedMotion
     try { input.setRawMode(raw); }
     finally { output.write(`${esc}0m${esc}?25h${esc}?1049l`); }
   }
+  if(keep) output.write(`\nTerminal Wrapped ${year} — The Recap\n${recap.join('\n')}\n`);
 }

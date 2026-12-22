@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import {PassThrough} from 'node:stream';
 import {playStory} from './story.mjs';
 
-function start() {
+function start(reducedMotion=true) {
   const input=new PassThrough(), output=new PassThrough();
   input.setRawMode=v => { input.isRaw=v; };
   Object.assign(output,{rows:14,columns:40});
   let last='';
   output.on('data',buf => { last=buf.toString(); });
   const ended=playStory({input,output,totals:{entries:3,mentions:4,commands:{git:4}},
-    year:2026,reducedMotion:true});
+    year:2026,reducedMotion});
   return {input,output,ended,last:()=>last};
 }
 
@@ -48,4 +48,30 @@ test('signal restores the original screen and raw mode',async () => {
   assert.equal(input.isRaw,false);
   assert.equal(process.listenerCount('SIGTERM'),before);
   assert.match(last(),/\x1b\[\?1049l$/);
+});
+
+test('finishing the recap leaves the real totals in scrollback',async()=>{
+  const {input,last,ended}=start();
+  input.write('nnnnn');
+  assert.match(last(),/THE RECAP/);
+  assert.match(last(),/4 mentions \/ 3 entries/);
+  input.write('q'); await ended;
+  assert.match(last(),/The Recap\n4 mentions \/ 3 entries\nOn repeat: git/);
+});
+
+test('text reveals once and artwork keeps changing after the entrance', {timeout:4000},async()=>{
+  const {output,input,last,ended}=start(false);
+  try {
+    assert.doesNotMatch(last(),/4 command mentions/);
+    await new Promise(resolve=>{
+      let count=0;
+      const listen=()=>{if(++count===14){output.off('data',listen);resolve();}};
+      output.on('data',listen);
+    });
+    const before=last();
+    assert.match(before,/4 command mentions/);
+    await new Promise(resolve=>output.once('data',resolve));
+    assert.notEqual(last(),before);
+    assert.match(last(),/4 command mentions/);
+  } finally {input.write('q');await ended;}
 });

@@ -5,7 +5,7 @@ import {inputs} from './sources.mjs';
 import {summary, merge, analyze} from './stats.mjs';
 
 const usage = `Terminal Wrapped 2026
-  curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.2.1/run.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.3.0/run.sh | bash
 
   --year YYYY       Local calendar year (default: 2026; undated history included)
   --file PATH       Only use this shell history; repeat for multiple files
