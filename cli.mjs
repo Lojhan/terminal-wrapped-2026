@@ -10,7 +10,7 @@ import {profileFor} from './profiles.mjs';
 import {summary, merge, analyze} from './stats.mjs';
 
 const helpText = `Terminal Wrapped 2026
-  curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.5.0/run.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.5.1/run.sh | bash
 
   --year YYYY       Local calendar year (default: 2026; undated history included)
   --file PATH       Only use this shell history; repeat for multiple files
@@ -32,8 +32,9 @@ if (options.help) { console.log(helpText); process.exit(0); }
 const totals = summary(), notes = {}, cache = new Map();
 const metering=!options.file && !options['no-tokens'];
 const claude=claudeMeter(+options.year), home=homedir(), year=+options.year;
-let lastUpdate = Date.now();
+let lastUpdate = Date.now(), claudeIncomplete=false;
 for await (const text of inputs({year, files:options.file,claudeRoot:process.env.CLAUDE_CONFIG_DIR||undefined,onClaudeRecord:metering?claude.record:undefined,
+  onClaudeSkip:reason=>{if(reason!=='missing')claudeIncomplete=true;},
   onSkip:k => { notes[k] = (notes[k] || 0) + 1; }})) {
   const key = createHash('sha256').update(text).digest('hex');
   let result = cache.get(key);
@@ -56,7 +57,8 @@ if(metering){
     openCodeMeter({db:join(process.env.XDG_DATA_HOME||join(home,'.local','share'),'opencode','opencode.db'),year}),
     codexMeter({root:process.env.CODEX_HOME||join(home,'.codex'),year}),
     grokMeter({files:options['grok-log'],year})]);
-  const sources={Claude:claude.finish(!!(notes['invalid-json']||notes['read-error'])),OpenCode,Codex,Grok};
+  const sources={Claude:claude.finish(claudeIncomplete),OpenCode,Codex,Grok};
+  if(Grok.failedFiles){console.error('Could not read one or more requested Grok usage exports.');process.exitCode=1;}
   const measured=Object.values(sources).filter(s=>Number.isFinite(s.total)&&s.records>0);
   usage={total:measured.length?measured.reduce((n,s)=>n+s.total,0):null,sources};
   if(process.stderr.isTTY)process.stderr.write('\r\x1b[2K');

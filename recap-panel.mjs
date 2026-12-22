@@ -39,7 +39,7 @@ export function renderPanel({x,y,width,height,tick=64,totals:t={},notes={},year,
   const name = label(profile?.topCommand ?? cmd?.[0]);
   const lines = [
     ['ON REPEAT',`${name}  × ${count(t.commands?.[name],width-16-name.length)}`],
-    usage?.total>0?['TOKENS',count(usage.total,width-13)]:['GIT CUT',git ? `git ${label(git[0])}` : '—'],
+    usage?.total>0?['TOKENS',count(usage.total,width-22)+(Object.values(usage.sources).some(s=>s.status==='partial')?' · partial':'')]:['GIT CUT',git ? `git ${label(git[0])}` : '—'],
     ['LEAD PAIR',label(profile?.topCombo ?? pair?.[0])],
   ];
   lines.forEach(([key,value],i)=>{

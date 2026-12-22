@@ -5,7 +5,7 @@ Your terminal year in review, told as a full-screen story: Git subcommands, sign
 ### Run it once
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.5.0/run.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.5.1/run.sh | bash
 ```
 
 This **executes** the downloaded launcher. Requires Bash, curl, tar, Node.js 20+ and `sha256sum` or `shasum`. No npm, npx, global install, account, or sudo. The launcher downloads a versioned GitHub release to a temporary directory, checks its SHA-256, runs the bundled CLI locally, and cleans up on exit. Only the download needs network access. A checksum supplied by the launcher is an integrity check, not independent verification of the launcher.
@@ -15,7 +15,7 @@ This **executes** the downloaded launcher. Requires Bash, curl, tar, Node.js 20+
 Prefer to inspect it first, choose a single history, or save JSON?
 
 ```bash
-curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.5.0/run.sh
+curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.5.1/run.sh
 less run.sh
 bash run.sh --file ~/.zsh_history --year 2026 --json > wrapped.json
 ```
@@ -31,7 +31,7 @@ When local usage counters are available, a **Token Meter** card appears before t
 | Client | What gets counted |
 |---|---|
 | Claude Code | Dated assistant response IDs in project and subagent transcripts, taking the largest observed usage snapshot per ID. Adds uncached input, cache reads, cache writes and output; ignores synthetic and API-error records. |
-| OpenCode | Explicit assistant-message `tokens.total` in the local `opencode.db`, queried read-only with optional `sqlite3`. Does not add session rollups, tool parts, or reasoning again. `grokModelTokens` is a subset, not another client. |
+| OpenCode | Explicit assistant-message `tokens.total` in the local `opencode.db`, queried read-only with optional `sqlite3`. Collapses matching completed message snapshots copied across sessions. Does not add session rollups, tool parts, or reasoning again. `grokModelTokens` is a subset, not another client. |
 | Codex | Increases in cumulative `total_tokens` in active and archived rollouts. Identical session copies are counted once. Ambiguous forks, resets and contradictory copies are omitted. `.jsonl.zst` needs optional `zstd`. |
 | Standalone Grok | Optionally pass `--grok-log PATH` (repeatable) for **headless `streaming-json`** files. Counts per-response `usage` events once per message ID, not end/result totals. Undated events are attributed to the year you select: only supply exports from that year. The Grok app, website, and interactive session ledger are not automatically scanned. |
 

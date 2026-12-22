@@ -102,10 +102,10 @@ async function* claude(dir, notify, onRecord) {
   }
 }
 
-export async function* inputs({ home = homedir(), files, year, onSkip = () => {},onClaudeRecord,claudeRoot=join(home,'.claude') } = {}) {
+export async function* inputs({ home = homedir(), files, year, onSkip = () => {},onClaudeSkip,onClaudeRecord,claudeRoot=join(home,'.claude') } = {}) {
   const sources = (files ?? [join(home, '.zsh_history'), join(home, '.bash_history')])
     .map(path => history(path, onSkip));
-  if (files == null) sources.push(claude(join(claudeRoot, 'projects'), onSkip,onClaudeRecord));
+  if (files == null) sources.push(claude(join(claudeRoot, 'projects'), reason=>{onSkip(reason);onClaudeSkip?.(reason);},onClaudeRecord));
   for (const source of sources) {
     for await (const [command, timestamp] of source) {
       if (!command.trim()) continue;

@@ -41,9 +41,21 @@ test('OpenCode counts explicit message totals, not parts or subsets',async t=>{
     [ms,{role:'user',tokens:{total:1000}}],
     [ms,{role:'assistant',time:{created:ms-366*86400000},tokens:{total:300}}]
   ];
-  execFileSync('sqlite3',[db,`CREATE TABLE message(time_created INTEGER,data TEXT);`+
-    rows.map(([t,r])=>`INSERT INTO message VALUES(${t},'${JSON.stringify(r)}');`).join('')]);
-  assert.deepEqual(await openCodeMeter({db,year:2026}),{total:100,records:1,status:'partial',withoutReportedTotal:1,grokModelTokens:100});
+  rows[0][1].time={created:ms,completed:ms+1};
+  rows.push(rows[0]);
+  execFileSync('sqlite3',[db,`CREATE TABLE message(id INTEGER PRIMARY KEY,session_id TEXT,time_created INTEGER,data TEXT);`+
+    rows.map(([t,r],i)=>`INSERT INTO message VALUES(NULL,'s${i}',${t},'${JSON.stringify(r)}');`).join('')+
+    `INSERT INTO message VALUES(NULL,'corrupt',${ms},'not-json');`]);
+  assert.deepEqual(await openCodeMeter({db,year:2026}),{total:100,records:1,status:'partial',withoutReportedTotal:2,grokModelTokens:100});
+});
+test('date-only means calendar date, and dated Grok copies override an undated export',async t=>{
+  const meter=claudeMeter(2026);
+  for(const [i,timestamp] of ['2026-01-01','2027-01-01',null].entries())
+    meter.record({type:'assistant',timestamp,message:{id:String(i),role:'assistant',usage}});
+  assert.deepEqual(meter.finish(),{records:1,total:200,status:'partial'});
+  const dir=await fixture(t),p=join(dir,'mixed.jsonl'),r={type:'usage',messageId:'x',usage};
+  await writeFile(p,[r,{...r,timestamp:'2025-12-31'}].map(r=>JSON.stringify(r)).join('\n'));
+  assert.equal((await grokMeter({files:[p],year:2026})).total,null);
 });
 
 test('CLI uses local meters once; explicit shell files bypass usage discovery',async t=>{

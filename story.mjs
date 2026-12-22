@@ -13,7 +13,7 @@ function cards(t, notes, year, profile, usage) {
     ['THE HANDOFF', `${num(t.pipes)} pipes`, pair ? `Top duet: ${pair[0]} (${num(pair[1])}).` : 'No pipes. Everybody played solo.'],
     ['BRANCH OFFICE', verb ? `git ${verb[0]}` : 'Off the grid', verb ? `${({diff:'You read between the lines.',log:'You kept the receipts.',status:'Just checking in.',commit:'You put it on the record.',push:'You took it on tour.'})[verb[0]] || 'Top of your Git rotation.'} ${num(verb[1])} mentions.` : 'Not a single Git cameo.'],
     ['CHAIN REACTION', profile.topCombo || `${num(t.combined)} multi-command entries`, profile.comboLine],
-    ...(usage?.total>0 ? [['TOKEN METER · LOCAL RECORDS',`${num(usage.total)} recorded tokens`,
+    ...(usage?.total>0 ? [[Object.values(usage.sources).some(s=>s.status==='partial')?'TOKEN METER · PARTIAL COVERAGE':'TOKEN METER · LOCAL RECORDS',`${num(usage.total)} recorded tokens`,
       Object.entries(usage.sources).filter(([,v])=>v.total>0).map(([name,v])=>`${name}: ${new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(v.total)}`).join(' · ')]] : []),
     ['THE RECAP', `${num(t.mentions)} command mentions`, 'That was your year on the keys.'],
   ];
