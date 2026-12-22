@@ -1,19 +1,21 @@
 # Terminal Wrapped 2026
 
-Your terminal year in review: Git subcommands, signature pipelines, and the commands hiding behind all those `cd … &&` entries. Interactive and delegated shell commands share one leaderboard.
+Your terminal year in review, told as a full-screen story: Git subcommands, signature pipelines, and the commands hiding behind all those `cd … &&` entries. Interactive and delegated shell commands share one leaderboard.
 
 ### Run it once
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.1.0/run.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.2.0/run.sh | bash
 ```
 
 This **executes** the downloaded launcher. Requires Bash, curl, tar, Node.js 20+ and `sha256sum` or `shasum`. No npm, npx, global install, account, or sudo. The launcher downloads a versioned GitHub release to a temporary directory, checks its SHA-256, runs the bundled CLI locally, and cleans up on exit. Only the download needs network access. A checksum supplied by the launcher is an integrity check, not independent verification of the launcher.
 
+**Inside the story:** **→** or **Space** goes forward, **←** goes back, and **Q** exits. The cards wait for you. For cards without motion, append `-s -- --no-motion` after `bash`. For a plain-text report, use `--plain` instead. Redirecting output to a file, setting `NO_COLOR=1`, or using `--json` bypasses the story.
+
 Prefer to inspect it first, choose a single history, or save JSON?
 
 ```bash
-curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.1.0/run.sh
+curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.2.0/run.sh
 less run.sh
 bash run.sh --file ~/.zsh_history --year 2026 --json > wrapped.json
 ```
