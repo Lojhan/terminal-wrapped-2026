@@ -25,6 +25,8 @@ test('split arrows, navigation, resize and stream ownership',async () => {
   assert.match(last(),/2\/6/);
   output.columns=72; output.emit('resize');
   assert.match(last(),/ON REPEAT/);
+  input.write('\x1b\x1b[C\x1b[1;5q');
+  assert.match(last(),/3\/6/);
   input.write('q'); await ended;
   assert.equal(input.isRaw,false);
   assert.equal(output.listenerCount('resize'),0);

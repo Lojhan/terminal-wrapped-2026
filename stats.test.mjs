@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyze} from './stats.mjs';
 
+test('escaped quotes inside shell scripts preserve literal pipes',async()=>{
+  const r=await analyze(String.raw`sh -c "echo \"a | b\""; \git status`);
+  assert.equal(r.pipes,0); assert.equal(r.git.status,1);
+});
+
 test('counts both chain branches, pipe stages, global Git options, not quoted operators',async()=>{
   const r = await analyze(`cd dir && git -C dir -c key=value log | grep 'a|b && c' | head; git status || true`);
   assert.deepEqual([r.mentions,r.and,r.or,r.pipes,r.combined],[6,1,1,2,1]);

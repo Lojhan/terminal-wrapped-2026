@@ -5,24 +5,24 @@ Your terminal year in review, told as a full-screen story: Git subcommands, sign
 ### Run it once
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.2.0/run.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.2.1/run.sh | bash
 ```
 
 This **executes** the downloaded launcher. Requires Bash, curl, tar, Node.js 20+ and `sha256sum` or `shasum`. No npm, npx, global install, account, or sudo. The launcher downloads a versioned GitHub release to a temporary directory, checks its SHA-256, runs the bundled CLI locally, and cleans up on exit. Only the download needs network access. A checksum supplied by the launcher is an integrity check, not independent verification of the launcher.
 
-**Inside the story:** **→** or **Space** goes forward, **←** goes back, and **Q** exits. The cards wait for you. For cards without motion, append `-s -- --no-motion` after `bash`. For a plain-text report, use `--plain` instead. Redirecting output to a file, setting `NO_COLOR=1`, or using `--json` bypasses the story.
+**Inside the story:** **→** or **Space** goes forward, **←** goes back, and **Q** exits. The cards wait for you. For cards without motion, append `-s -- --no-motion` after `bash`. For a plain-text report, use `bash -s -- --plain`. Redirecting output to a file, setting `NO_COLOR=1`, or using `--json` bypasses the story.
 
 Prefer to inspect it first, choose a single history, or save JSON?
 
 ```bash
-curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.2.0/run.sh
+curl -fsSLo run.sh https://raw.githubusercontent.com/Lojhan/terminal-wrapped-2026/v0.2.1/run.sh
 less run.sh
 bash run.sh --file ~/.zsh_history --year 2026 --json > wrapped.json
 ```
 
 ### What counts
 
-`cd repo && git -C src log | grep fix | head` is one entry, four command mentions, one `&&`, and two pipes. Your Git chart gets **log**; your pipelines get **git → grep** and **grep → head**. Quoted `|` characters aren't pipes. The parser follows shell syntax including substitutions, semicolons, newlines, conditional branches and literal `bash/sh/zsh -c` scripts (up to two nested levels). A mention isn't proof a command ran or succeeded; aliases, loops and dynamic scripts aren't expanded. This is shell history, **not** Git commit or contribution history.
+`cd repo && git -C src log | grep fix | head` is one entry, four command mentions, one `&&`, and two pipes. Your Git chart gets **log**; your pipelines get **git | grep** and **grep | head**. Quoted `|` characters aren't pipes. The parser follows shell syntax including substitutions, semicolons, newlines, conditional branches and literal `bash/sh/zsh -c` scripts (up to two nested levels). A mention isn't proof a command ran or succeeded; aliases, loops and dynamic scripts aren't expanded. This is shell history, **not** Git commit or contribution history.
 
 Defaults: `~/.zsh_history`, `~/.bash_history` and shell tool calls in `~/.claude/projects/**/*.jsonl` (deduplicated by tool ID). Other application databases, open terminals’ unsaved commands and overlapping session snapshots are not included. Supply repeated `--file PATH` flags to use your own Bash/zsh history files **instead**. Avoid overlapping exports.
 

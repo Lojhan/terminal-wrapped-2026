@@ -52,10 +52,10 @@ async function* history(path, notify) {
   let zsh = basename(path).includes('zsh');
   let pending = null, date = NaN, bashStamped = false, continued = false;
   for await (const raw of lines(path, notify, 'latin1')) {
-    const extended = !continued && /^: (\d+):\d+;/.exec(raw);
+    const extended = !basename(path).includes('bash') && !continued && /^: (\d+):\d+;/.exec(raw);
     if (extended) zsh = true;
     let line = zsh ? unmeta(raw) : Buffer.from(raw, 'latin1').toString('utf8');
-    if (!zsh && /^#\d+$/.test(line)) {
+    if (!zsh && /^#\d+$/.test(line) && (bashStamped || line.length>=10)) {
       if (pending !== null) yield [pending, date];
       pending = null;
       date = Number(line.slice(1)) * 1000;

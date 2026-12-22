@@ -6,11 +6,12 @@ const gitVerbs = new Set(`add am apply archive bisect blame branch bundle cat-fi
 const argOptions = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--exec-path', '--super-prefix', '--attr-source']);
 const bump = (m, k, n = 1) => { m[k] = (m[k] || 0) + n; };
 const counts = () => Object.create(null);
-function literal(word) {
+function literal(word, double=false) {
   let s = '';
   for (const p of word?.parts ?? []) {
-    const v = p.type === 'DblQuoted' ? literal(p) :
-      ['Lit', 'SglQuoted'].includes(p.type) ? p.value : null;
+    const v = p.dollar ? null : p.type === 'DblQuoted' ? literal(p,true) :
+      p.type === 'SglQuoted' ? p.value : p.type === 'Lit' ?
+      p.value.replace(double ? /\\([$`"\\\n])/g : /\\([\s\S])/g,(_,c)=>c==='\n'?'':c) : null;
     if (v == null) return null;
     s += v;
   }

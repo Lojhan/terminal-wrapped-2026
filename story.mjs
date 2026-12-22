@@ -79,10 +79,11 @@ export async function playStory({totals,notes={},year,input,output,reducedMotion
     while (!done && pending) {
       let key=pending[0], length=1;
       if (key==='\x1b') {
-        if (['\x1b','\x1b[','\x1bO'].includes(pending)) {
-          escapeTimer=setTimeout(quit,150); return;
-        }
-        if (/^\x1b[[O]/.test(pending)) { key=({C:'n',D:'p'})[pending[2]] || ''; length=3; }
+        const sequence=/^\x1b+(?:\[|O)[0-?]*[ -/]*([@-~])/.exec(pending);
+        if(sequence){key=({C:'n',D:'p'})[sequence[1]] || ''; length=sequence[0].length;}
+        else if (/^\x1b+(?:(?:\[|O)[0-?]*[ -/]*)?$/.test(pending)) {
+          escapeTimer=setTimeout(()=>{if(pending==='\x1b') quit(); pending='';},150); return;
+        } else { key=''; length=Math.min(2,pending.length); }
       }
       pending=pending.slice(length);
       key=key.toLowerCase();
