@@ -1,0 +1,29 @@
+{
+  "name": "terminal-wrapped-2026",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "description": "A local-first terminal and Git year in review.",
+  "dependencies": {
+    "sh-syntax": "0.8.7"
+  },
+  "bin": {
+    "terminal-wrapped-2026": "cli.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": "github:Lojhan/terminal-wrapped-2026",
+  "files": [
+    "cli.mjs",
+    "stats.mjs",
+    "sources.mjs"
+  ],
+  "bundleDependencies": [
+    "sh-syntax"
+  ]
+}
